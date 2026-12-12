@@ -143,7 +143,9 @@ export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FI
       try {
         const result=await syncLeague(env,LEAGUE_FIXTURES,LEAGUE_TEAMS,validate,Date.now(),true);
         return json(result);
-      }catch(e){console.error('Manual league sync failed',e);return err('Powerleague sync failed. Existing scores have been retained.',502);}
+      }catch(e){console.error('Manual league sync failed',e);const message=String(e?.message||'');
+        const safe=/^(?:Unable to retrieve Powerleague (?:robots\.txt|league page) \(network error, timeout or redirect\)\.|Powerleague (?:robots\.txt|league page) returned HTTP \d{3}\.|Powerleague robots rules disallow league page|Results section missing|Unexpected results table|Unexpected score row on \d{4}-\d{2}-\d{2}|Unknown team|Conflicting results|Unexpected source size: (?:robots\.txt|league page)|Source too large|No recent scores found; previous data retained|Club database missing|Imported scores failed validation|Concurrent club edits; previous data retained)$/;
+        return err((safe.test(message)?message:'Unexpected server or database error.')+' Existing scores retained.',502);}
     }
     if(url.pathname==='/api/data'&&request.method==='GET') {
       const row=await env.DB.prepare('SELECT version,data FROM club_data WHERE id=1').first();
