@@ -14,7 +14,7 @@ Open `public/index.html` in a browser. It uses clearly labelled example data and
 1. Stop the local server (Ctrl+C). Run `npm run db:remote` to create the live database table. This is safe to rerun; it does not clear data.
 2. Run `npm run deploy`, then `npx wrangler secret put ADMIN_PASSWORD` and enter your own strong unique live password when prompted. The password is not in the website code. Admin writes are rejected until the secret is configured.
 3. Open the workers.dev address printed by Wrangler. Add real data from the Admin HQ page, or export your local live-mode data and import the backup into the live site. Do not import example data unless you intend it to be public.
-4. To update the design later, edit `public/index.html` and run `npm run deploy` again. The D1 database persists across code deployments.
+4. The production Worker is connected to GitHub `main`; merging changes triggers a Cloudflare build and deployment. Pull the latest changes before editing locally. D1 data persists across deployments.
 
 ## How it works
 - `public/index.html`: responsive black-and-gold website, all styles and browser JavaScript.
@@ -23,3 +23,11 @@ Open `public/index.html` in a browser. It uses clearly labelled example data and
 - `wrangler.jsonc`: Worker, static assets and D1 binding configuration.
 
 This is a small-club starter project, not a hardened production auth system. Use a long random password (ASCII is simplest), do not reuse your other passwords, and consider Cloudflare rate limiting / Access before wider publicity. All live squad names, fixture details, match notes and statistics are public; use nicknames with players' agreement and do not enter private information. There is no player account, payment feature or separate season filter yet. Export backups regularly. The live site starts empty; demo data is separate. Local data and remote data are separate.
+
+## League table and match management
+The official baseline is 30 November 2026; only later league fixtures add to the standings. Match results are entered once in Admin HQ. The match editor includes an official league fixture selector for mismatched dates or names. Earlier results are already included in the baseline; correcting those changes club statistics, not the historical table. Past fixtures without results remain editable in Admin HQ but are hidden from public upcoming lists after their UK calendar date.
+
+Other-team results can be imported from a saved Powerleague HTML or TXT file or entered manually. Review the changes before confirming. The optional scheduled sync respects robots restrictions and requires permission; it is not a guaranteed live data feed. Do not enable it without approval. No importer modifies the Ballers' player statistics.
+
+## App updates and backups
+The app checks for a new version when opened, resumed and every two minutes while visible. Use Update app to reload; refreshing signs out. Database writes use optimistic version checks. Export backups regularly; photos are stored separately and are not in the JSON export. Existing database schemas are not changed by UI deployments.
