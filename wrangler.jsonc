@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "account_id": "42221276360352c0024b5d9c66717cf5",
+  "name": "beer-belly-ballers",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-06",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "beer-belly-ballers-db",
+      "database_id": "82c0cb56-3ca2-4912-ba0e-98d2a2cd25ea"
+    }
+  ]
+}

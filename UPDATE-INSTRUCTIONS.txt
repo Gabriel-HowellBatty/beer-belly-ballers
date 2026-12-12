@@ -1,0 +1,2 @@
+WEEKLY AWARD PHOTO VIEWER
+Based on Match Corrections PWA update. Merge public/ into your project, replacing index.html and sw.js. Keep every other file. Deploy: npx.cmd wrangler deploy. Use Refresh app on the installed PWA. No SQL or backend changes needed. Tap an award photo on the home or Weekly Awards page; close using × or tap outside. Displays the saved award photo or existing profile photo, not the uncompressed original.

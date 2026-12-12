@@ -1,0 +1,17 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+node_modules/
+.wrangler/
+.env*
+.dev.vars*
+*.log
+*.zip
+*.sqlite
+*.sqlite3
+*.db
+.DS_Storegit status --short --untracked-files=all
+award-photos.sql
+player-photos.sql
+ballers-matches.tsv

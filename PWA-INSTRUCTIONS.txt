@@ -1,0 +1,10 @@
+BEER BELLY BALLERS — PWA UPDATE
+
+Based on your uploaded beer-belly-ballers.zip. Only public files are updated.
+1. Back up your project and export club data in Admin HQ.
+2. Extract this ZIP and merge its public folder into your existing beer-belly-ballers folder, replacing index.html. Keep existing staff photos, Google verification file, src, database scripts, wrangler.jsonc and node_modules.
+3. From your existing project terminal run: npx.cmd wrangler deploy
+4. Open the live site and refresh. Tap Install app, or use Safari Share > Add to Home Screen on iPhone. Enable Open as Web App if offered.
+5. Test on a phone: launch from home screen, check league table and fixtures, close and reopen; turn off connectivity and reopen to check offline screen, reconnect and retry.
+
+No database migrations or subscription required. The app uses your existing online D1 database. It does not cache live data, photos, auth or writes; offline shows a reconnect screen. The service worker does not force a reload during updates. Future deployments use the same command. Browser installation and Cloudflare deployment must be verified on your devices.

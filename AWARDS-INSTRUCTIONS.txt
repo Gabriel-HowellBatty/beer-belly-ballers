@@ -1,0 +1,25 @@
+BEER BELLY BALLERS — WEEKLY AWARDS UPDATE (PWA)
+
+1. Back up your existing project files and export club data in Admin HQ.
+   The club JSON backup does not include existing player or award photos.
+2. Merge public/ and src/ into your existing project; copy award-photos.sql
+   to the root alongside wrangler.jsonc. Keep your existing staff photos,
+   Google verification file, database IDs, secrets and package files.
+3. Run once in the VS Code terminal (existing player-photo migration required):
+   npx.cmd wrangler d1 execute DB --remote --file=award-photos.sql
+4. After successful SQL migration, deploy:
+   npx.cmd wrangler deploy
+5. Refresh/reopen the site or installed PWA. No reinstall required.
+6. Enter the match result and actual players who played in Admin HQ.
+   Admin HQ > Manage weekly awards > Edit winners > Save winners.
+   Then choose Upload award photo for each award, pick a JPG/PNG/WebP,
+   and click Save award photo. Latest match appears on Home; older awards
+   remain in Weekly Awards. The existing POTM/MPOTM fields are authoritative.
+   Changing a winner removes the former winner's award photo; original
+   profile photos are untouched. If no award photo is uploaded, the
+   player's existing profile photo (or initials) is displayed.
+
+The migration creates only a separate table and cleanup trigger. No live
+Cloudflare deployment was performed. JavaScript syntax, award logic,
+SQLite migration and mocked admin-only upload/delete tests passed.
+Browser test blocked by environment; verify on your live site.
