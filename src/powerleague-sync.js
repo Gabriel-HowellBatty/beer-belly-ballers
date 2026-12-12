@@ -51,9 +51,12 @@ export function robotsAllows(body,path){
  }return true;
 }
 async function getText(url,maxBytes){
- const res=await fetch(url,{redirect:'error',headers:{'User-Agent':AGENT,'Accept':'text/html,text/plain'},signal:AbortSignal.timeout(15000)});
- if(!res.ok)throw Error('Powerleague returned HTTP '+res.status);
- if(Number(res.headers.get('Content-Length'))>maxBytes||!res.body)throw Error('Unexpected source size');
+ const stage=url.endsWith('/robots.txt')?'robots.txt':'league page';
+ let res;
+ try{res=await fetch(url,{redirect:'error',headers:{'User-Agent':AGENT,'Accept':'text/html,text/plain'},signal:AbortSignal.timeout(15000)});}
+ catch{throw Error('Unable to retrieve Powerleague '+stage+' (network error, timeout or redirect).');}
+ if(!res.ok)throw Error('Powerleague '+stage+' returned HTTP '+res.status+'.');
+ if(Number(res.headers.get('Content-Length'))>maxBytes||!res.body)throw Error('Unexpected source size: '+stage);
  const reader=res.body.getReader(),decoder=new TextDecoder();let n=0,body='';
  try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>maxBytes)throw Error('Source too large');body+=decoder.decode(value,{stream:true});}return body+decoder.decode();}
  finally{await reader.cancel().catch(()=>{});}
