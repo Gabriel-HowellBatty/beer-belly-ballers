@@ -58,8 +58,8 @@ async function getText(url,maxBytes){
  try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>maxBytes)throw Error('Source too large');body+=decoder.decode(value,{stream:true});}return body+decoder.decode();}
  finally{await reader.cancel().catch(()=>{});}
 }
-export async function syncLeague(env,fixtures,teams,validate,scheduledTime){
- if(!isTuesdayEvening(scheduledTime))return;
+export async function syncLeague(env,fixtures,teams,validate,scheduledTime,manual=false){
+ if(!manual&&!isTuesdayEvening(scheduledTime))return;
  if(env.POWERLEAGUE_SYNC_ALLOWED!=='true'){console.log('Powerleague sync inactive: permission not enabled');return;}
  const robots=await getText(HOST+'/robots.txt',128000),url=new URL(SOURCE);
  if(!robotsAllows(robots,url.pathname+url.search))throw Error('Powerleague robots rules disallow league page');
@@ -70,6 +70,6 @@ export async function syncLeague(env,fixtures,teams,validate,scheduledTime){
   const {next,changes,unmatched}=applyResults(JSON.parse(row.data),rows,fixtures,now);
   if(!validate(next))throw Error('Imported scores failed validation');
   const result=await env.DB.prepare('UPDATE club_data SET data=?,version=version+1 WHERE id=1 AND version=?').bind(JSON.stringify(next),row.version).run();
-  if(result.meta.changes===1){console.log('Powerleague sync complete',{changes,unmatched});return;}
+  if(result.meta.changes===1){console.log('Powerleague sync complete',{changes,unmatched});return {changes,unmatched,checkedAt:now};}
  }throw Error('Concurrent club edits; previous data retained');
 }
