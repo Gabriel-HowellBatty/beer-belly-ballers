@@ -89,5 +89,6 @@
       if (reg.waiting) reg.update().catch(() => {});
     }).catch(error => console.warn('Ballers offline support unavailable:', error));
   }
+  setInterval(checkForUpdate,120000);
   checkForUpdate();
 })();
