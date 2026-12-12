@@ -137,6 +137,14 @@ export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FI
       if(token.length>512||!equal(await sign(env.ADMIN_PASSWORD,'login:'+token),await sign(env.ADMIN_PASSWORD,'login:'+env.ADMIN_PASSWORD)))return err('Incorrect password.',401);
       return json({token:await issue(env.ADMIN_PASSWORD)});
     }
+    if(url.pathname==='/api/league-sync'&&request.method==='POST') {
+      if(!await authorised(env.ADMIN_PASSWORD,token))return err('Session expired or invalid. Sign in again.',401);
+      if(env.POWERLEAGUE_SYNC_ALLOWED!=='true')return err('Powerleague synchronisation is not enabled. Manual league result editing is still available.',403);
+      try {
+        const result=await syncLeague(env,LEAGUE_FIXTURES,LEAGUE_TEAMS,validate,Date.now(),true);
+        return json(result);
+      }catch(e){console.error('Manual league sync failed',e);return err('Powerleague sync failed. Existing scores have been retained.',502);}
+    }
     if(url.pathname==='/api/data'&&request.method==='GET') {
       const row=await env.DB.prepare('SELECT version,data FROM club_data WHERE id=1').first();
       if(!row)return err('Database not initialised. Run the SQL setup.',503);
