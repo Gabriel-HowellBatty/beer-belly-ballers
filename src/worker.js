@@ -36,7 +36,8 @@ function validLeague(l){if(l===undefined)return true;if(!l||typeof l!=='object'|
 
 export function validate(d) {
   if(!d||!Array.isArray(d.players)||!Array.isArray(d.matches)||d.players.length>200||d.matches.length>3000) return false;
-  const ps=new Set(),ms=new Set();
+  const ps=new Set(),ms=new Set(),linkedFixtures=new Set();
+  const fixtureKeys=new Set([...LEAGUE_FIXTURES,...(Array.isArray(d.league?.extraFixtures)?d.league.extraFixtures:[])].filter(m=>m&&(m.home==='Beer Belly Ballers FC'||m.away==='Beer Belly Ballers FC')).map(m=>[m.date,m.home,m.away].join('|')));
   for(const p of d.players) {
     if(!p||!id(p.id)||ps.has(p.id)||!str(p.name,60,true)||!(p.number===null||num(p.number))||!positions.includes(p.position))return false;
     if(p.startingStats!==undefined){const t=p.startingStats;if(!t||typeof t!=='object'||Array.isArray(t)||!['apps','goals','assists','potm'].every(k=>num(t[k],1000000))||t.potm>t.apps||!num(t.mpotm===undefined?0:t.mpotm,1000000)||(t.mpotm??0)>t.apps||!num(t.cleanSheets??0,1000000)||(t.cleanSheets??0)>t.apps||!pintNum(t.pints===undefined?0:t.pints,1000000))return false;}
@@ -44,6 +45,7 @@ export function validate(d) {
   }
   for(const m of d.matches) {
     if(!m||!id(m.id)||ms.has(m.id)||!str(m.opponent,100,true)||!date(m.date)||!time(m.time)||!str(m.venue,100)||!['fixture','played'].includes(m.status)||!num(m.gf)||!num(m.ga)||!Array.isArray(m.stats)||m.stats.length>ps.size||!(m.notes===undefined||str(m.notes,1000)))return false;
+    if(m.leagueFixtureKey!==undefined){if(!fixtureKeys.has(m.leagueFixtureKey)||linkedFixtures.has(m.leagueFixtureKey))return false;linkedFixtures.add(m.leagueFixtureKey);}
     if(m.teamSheet!==undefined){
       const t=m.teamSheet, formations=['2-2-1','2-1-2','1-3-1','3-1-1','1-2-2','2-3','3-2'];
       if(!t||typeof t!=='object'||!formations.includes(t.formation)||!Array.isArray(t.starters)||t.starters.length!==6||!Array.isArray(t.bench)||t.bench.length>ps.size)return false;
