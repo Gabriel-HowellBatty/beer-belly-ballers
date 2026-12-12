@@ -1,3 +1,4 @@
+import {syncLeague} from './powerleague-sync.js';
 const enc = new TextEncoder();
 const MAX_BYTES = 750000;
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -59,7 +60,7 @@ export function validate(d) {
   }
   return validLeague(d.league);
 }
-export default {async fetch(request,env) {
+export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FIXTURES,LEAGUE_TEAMS,validate,controller.scheduledTime); },async fetch(request,env) {
   const url=new URL(request.url);
   if(!url.pathname.startsWith('/api/')) {
     const response=await env.ASSETS.fetch(request);
