@@ -95,9 +95,9 @@ export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FI
       if(action==='send'){
         if(!str(body.title,80,true)||!str(body.body,240,true))return err('Enter a title and message.');
         const {results}=await env.DB.prepare('SELECT endpoint,subscription FROM push_subscriptions LIMIT 40').all();
-        let sent=0,failed=0;
-        for(const row of results){try{const response=await deliver(JSON.parse(row.subscription),env,{title:body.title,body:body.body});if(response.ok)sent++;else{failed++;if([404,410].includes(response.status))await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(row.endpoint).run()}}catch{failed++}}
-        return json({sent,failed});
+        let sent=0,failed=0;const errors=[];
+        for(const row of results){try{const response=await deliver(JSON.parse(row.subscription),env,{title:body.title,body:body.body});if(response.ok)sent++;else{failed++;const detail=await response.text();let reason="";try{reason=JSON.parse(detail).reason||""}catch{}errors.push("HTTP "+response.status+( /^[A-Za-z0-9_ -]{1,80}$/.test(reason)?" "+reason:""));if([404,410].includes(response.status))await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(row.endpoint).run()}}catch(e){failed++;errors.push("Delivery exception: "+(e.name||"Error"));}}
+        return json({sent,failed,errors});
       }
       return err('Not found.',404);
     }
