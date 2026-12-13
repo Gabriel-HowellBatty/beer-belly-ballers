@@ -34,5 +34,5 @@ self.addEventListener('fetch', event => {
   }
 });
 
-self.addEventListener('push',event=>{let p={};try{p=event.data.json()}catch{}event.waitUntil(self.registration.showNotification(p.title||'Beer Belly Ballers',{body:p.body||'Club update',icon:ICON,data:{url:'/'}}))});
+self.addEventListener('push',event=>{let p={};try{p=event.data.json()}catch{}event.waitUntil(self.registration.showNotification(p.title||'Beer Belly Ballers',{body:p.body||'Club update',icon:'/icons/icon-192.png',data:{url:'/'}}))});
 self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const w of windows){if(new URL(w.url).origin===self.location.origin){await w.focus();return}}await self.clients.openWindow('/')})())});
