@@ -78,6 +78,10 @@ export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FI
     const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
 
     if(url.pathname.startsWith('/api/push/')){
+      if(url.pathname==='/api/push/history'&&request.method==='GET'){
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_history (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)').run();
+        const {results}=await env.DB.prepare('SELECT id,title,body,created_at FROM push_history ORDER BY created_at DESC LIMIT 100').all();return json({items:results});
+      }
       if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return err('Push keys not configured.',503);
       const action=url.pathname.slice(10);
       if(action==='key'&&request.method==='GET')return json({key:env.VAPID_PUBLIC_KEY});
@@ -94,6 +98,8 @@ export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FI
       }
       if(action==='send'){
         if(!str(body.title,80,true)||!str(body.body,240,true))return err('Enter a title and message.');
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_history (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)').run();
+        await env.DB.prepare('INSERT INTO push_history(id,title,body,created_at) VALUES(?,?,?,?)').bind(crypto.randomUUID(),body.title,body.body,new Date().toISOString()).run();
         const {results}=await env.DB.prepare('SELECT endpoint,subscription FROM push_subscriptions LIMIT 40').all();
         let sent=0,failed=0;const errors=[];
         for(const row of results){try{const response=await deliver(JSON.parse(row.subscription),env,{title:body.title,body:body.body});if(response.ok)sent++;else{failed++;const detail=await response.text();let reason="";try{reason=JSON.parse(detail).reason||""}catch{}errors.push("HTTP "+response.status+( /^[A-Za-z0-9_ -]{1,80}$/.test(reason)?" "+reason:""));if([404,410].includes(response.status))await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(row.endpoint).run()}}catch(e){failed++;errors.push("Delivery exception: "+(e.name||"Error"));}}
