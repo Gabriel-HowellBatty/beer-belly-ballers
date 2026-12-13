@@ -1,4 +1,5 @@
 {
+  "keep_vars": true,
   "$schema": "node_modules/wrangler/config-schema.json",
   "account_id": "42221276360352c0024b5d9c66717cf5",
   "name": "beer-belly-ballers",
