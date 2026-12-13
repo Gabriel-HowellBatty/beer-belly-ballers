@@ -25,6 +25,6 @@ export async function deliver(s,env,payload){
  stage="AES encryption";
  const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['encrypt']),cat(te.encode(JSON.stringify(payload)),new Uint8Array([2]))));
  stage="Push request";
- return await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:'vapid t='+jwt+'.'+sig+', k='+publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600'},body:cat(salt,new Uint8Array([0,0,16,0,65]),server,encrypted).buffer});
+ return await fetch(s.endpoint,{method:'POST',redirect:'manual',headers:{Authorization:'vapid t='+jwt+'.'+sig+', k='+publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600'},body:cat(salt,new Uint8Array([0,0,16,0,65]),server,encrypted).buffer});
  }catch(e){const error=new Error('Push failed');error.name=stage+' '+e.name+(stage==='Push request'?' ('+String(e.message||'').replace(/https?:\/\/\S+/g,'[redacted URL]').replace(/[^a-zA-Z0-9 .,:;()_-]/g,'').slice(0,180)+')':'');throw error}
 }
