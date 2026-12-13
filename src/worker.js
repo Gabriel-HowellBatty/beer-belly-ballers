@@ -1,3 +1,4 @@
+import {validSub,deliver} from './push.js';
 import {syncLeague} from './powerleague-sync.js';
 const enc = new TextEncoder();
 const MAX_BYTES = 750000;
@@ -75,6 +76,31 @@ export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FI
   }
   try {
     const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
+
+    if(url.pathname.startsWith('/api/push/')){
+      if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return err('Push keys not configured.',503);
+      const action=url.pathname.slice(10);
+      if(action==='key'&&request.method==='GET')return json({key:env.VAPID_PUBLIC_KEY});
+      if(request.method!=='POST')return err('Method not allowed.',405);
+      const raw=await request.text();if(raw.length>8192)return err('Request too large.',413);
+      let body;try{body=JSON.parse(raw)}catch{return err('Invalid request.')}
+      if(action==='send'&&!await authorised(env.ADMIN_PASSWORD,token))return err('Sign in first.',401);
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL)').run();
+      if(action==='subscribe'||action==='unsubscribe'){
+        if(!validSub(body))return err('Invalid or unsupported subscription.');
+        if(action==='subscribe')await env.DB.prepare('INSERT INTO push_subscriptions(endpoint,subscription) VALUES(?,?) ON CONFLICT(endpoint) DO UPDATE SET subscription=excluded.subscription').bind(body.endpoint,JSON.stringify(body)).run();
+        else await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND subscription=?').bind(body.endpoint,JSON.stringify(body)).run();
+        return json({ok:true});
+      }
+      if(action==='send'){
+        if(!str(body.title,80,true)||!str(body.body,240,true))return err('Enter a title and message.');
+        const {results}=await env.DB.prepare('SELECT endpoint,subscription FROM push_subscriptions LIMIT 40').all();
+        let sent=0,failed=0;
+        for(const row of results){try{const response=await deliver(JSON.parse(row.subscription),env,{title:body.title,body:body.body});if(response.ok)sent++;else{failed++;if([404,410].includes(response.status))await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(row.endpoint).run()}}catch{failed++}}
+        return json({sent,failed});
+      }
+      return err('Not found.',404);
+    }
     const awardMatch=url.pathname.match(/^\/api\/award-photo\/([A-Za-z0-9_-]{1,80})\/(potm|mpotm)$/);
     if(awardMatch){
       const [,matchId,kind]=awardMatch;
