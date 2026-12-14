@@ -6,7 +6,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-06",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
-  "triggers": { "crons": ["0 18,19 * * TUE"] },
+  "triggers": { "crons": ["0 18,19 * * TUE", "* * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
