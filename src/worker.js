@@ -68,6 +68,18 @@ export function validate(d) {
 
 async function kickoffReminders(env, now) {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return;
+  if (now >= Date.parse('2026-12-14T18:05:00Z') && now < Date.parse('2026-12-14T18:15:00Z')) {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_history (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)').run();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL)').run();
+    const title='Automated notification test';
+    const body='Beer Belly Ballers: testing the automatic match reminder system. No action needed.';
+    const claim=await env.DB.prepare('INSERT OR IGNORE INTO push_history(id,title,body,created_at) VALUES(?,?,?,?)').bind('test:2026-12-14T18:05Z',title,body,new Date(now).toISOString()).run();
+    if(claim.meta.changes){
+      const {results}=await env.DB.prepare('SELECT endpoint,subscription FROM push_subscriptions LIMIT 40').all();
+      for(const sub of results) try {await deliver(JSON.parse(sub.subscription),env,{title,body});} catch(e){console.warn('Test push failed',e.name);}
+    }
+  }
+
   const row = await env.DB.prepare('SELECT data FROM club_data WHERE id=1').first();
   if (!row) return;
   const data = JSON.parse(row.data);
