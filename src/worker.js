@@ -65,7 +65,44 @@ export function validate(d) {
   }
   return validLeague(d.league);
 }
-export default {async scheduled(controller,env) { await syncLeague(env,LEAGUE_FIXTURES,LEAGUE_TEAMS,validate,controller.scheduledTime); },async fetch(request,env) {
+
+async function kickoffReminders(env, now) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return;
+  const row = await env.DB.prepare('SELECT data FROM club_data WHERE id=1').first();
+  if (!row) return;
+  const data = JSON.parse(row.data);
+  const fmt = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const parts = t => Object.fromEntries(fmt.formatToParts(t).map(p=>[p.type,p.value]));
+  const local = parts(now + 30*60000);
+  const date = local.year+'-'+local.month+'-'+local.day;
+  const time = local.hour+':'+local.minute;
+  const team = 'Beer Belly Ballers FC';
+  const matches = data.matches || [];
+  const fixtures = [...LEAGUE_FIXTURES,...(data.league?.extraFixtures||[])].filter(f=>f.home===team||f.away===team).map(f=>{
+    const key=[f.date,f.home,f.away].join('|');
+    const m=matches.find(m=>m.leagueFixtureKey===key);
+    return m ? {...m, key} : {date:f.date,time:f.time,opponent:f.home===team?f.away:f.home,status:'fixture',key};
+  });
+  for(const m of matches) if(!m.leagueFixtureKey && !fixtures.some(f=>f.date===m.date && f.opponent.toLowerCase()===m.opponent.toLowerCase())) fixtures.push({...m,key:m.id});
+  for(const f of fixtures){
+    if(f.status!=='fixture'||f.date!==date||f.time!==time) continue;
+    if(matches.some(m=>m.status==='played'&&m.date===f.date&&m.opponent.toLowerCase()===f.opponent.toLowerCase())) continue;
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_history (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)').run();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL)').run();
+    const title='Kick-off in 30 minutes ⚽';
+    const body='Beer Belly Ballers vs '+f.opponent+' at '+f.time+'. Get your boots on!';
+    const claim=await env.DB.prepare('INSERT OR IGNORE INTO push_history(id,title,body,created_at) VALUES(?,?,?,?)').bind('kickoff:'+f.date+':'+f.time+':'+f.opponent.toLowerCase(),title,body,new Date(now).toISOString()).run();
+    if(!claim.meta.changes) continue;
+    const {results}=await env.DB.prepare('SELECT endpoint,subscription FROM push_subscriptions LIMIT 40').all();
+    for(const sub of results) try {
+      const response=await deliver(JSON.parse(sub.subscription),env,{title,body});
+      if([404,410].includes(response.status)) await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(sub.endpoint).run();
+      else if(!response.ok) console.warn('Kickoff push failed',response.status);
+    } catch(e){console.warn('Kickoff push failed',e.name);}
+  }
+}
+
+export default {async scheduled(controller,env) { if(controller.cron==='* * * * *') await kickoffReminders(env,controller.scheduledTime); else await syncLeague(env,LEAGUE_FIXTURES,LEAGUE_TEAMS,validate,controller.scheduledTime); },async fetch(request,env) {
   const url=new URL(request.url);
   if(!url.pathname.startsWith('/api/')) {
     const response=await env.ASSETS.fetch(request);
